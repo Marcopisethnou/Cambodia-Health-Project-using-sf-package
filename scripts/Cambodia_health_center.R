@@ -1,0 +1,79 @@
+if (!require("pacman")) install.packages("pacman")
+pacman::p_load(tidyverse, here, sf, jsonlite)
+options(scipen = 999)
+
+
+#data preparation
+khm_adm1 <- st_read(here("data", "geoBoundaries-KHM-ADM1-all", "geoBoundaries-KHM-ADM1.shp")) #the boundary
+khm_adm1
+ggplot(data = khm_adm1) + geom_sf()
+
+dist_hospital_raw <- read_csv(here("data", "DistributionofPublicHealthCentersbyProvinceandCapitalCity.csv"))
+print(dist_hospital_raw)
+#notice that province column contains provinces written in Khmer. Change it to english.
+#create a tibble of provinces from khmer to english
+
+en_prov <- tribble(
+  ~Province, ~Province_En,
+  "ខេត្តបន្ទាយមានជ័យ", "Banteay Meanchey",
+  "ខេត្តបាត់ដំបង", "Battambang",
+  "ខេត្តកំពង់ចាម", "Kampong Cham",
+  "ខេត្តកំពង់ឆ្នាំង", "Kampong Chhnang",
+  "ខេត្តកំពង់ស្ពឺ", "Kampong Speu",
+  "ខេត្តកំពង់ធំ", "Kampong Thom",
+  "ខេត្តកំពត", "Kampot",
+  "ខេត្តកណ្តាល", "Kandal",
+  "ខេត្តកោះកុង", "Koh Kong",
+  "ខេត្តក្រចេះ", "Kratie",
+  "ខេត្តមណ្ឌលគីរី", "Mondulkiri",
+  "ភ្នំពេញ", "Phnom Penh",
+  "ខេត្តព្រះវិហារ", "Preah Vihear",
+  "ខេត្តព្រៃវែង", "Prey Veng",
+  "ខេត្តពោធិ៍សាត់", "Pursat",
+  "ខេត្តរតនគិរី", "Ratanakiri",
+  "ខេត្តសៀមរាប", "Siem Reap",
+  "ខេត្តព្រះសីហនុ", "Preah Sihanouk",
+  "ខេត្តស្ទឹងត្រែង", "Stung Treng",
+  "ខេត្តស្វាយរៀង", "Svay Rieng",
+  "ខេត្តតាកែវ", "Takeo",
+  "ខេត្តឧត្ដរមានជ័យ", "Oddar Meanchey",
+  "ខេត្តកែប", "Kep",
+  "ខេត្តប៉ៃលិន", "Pailin",
+  "ខេត្តត្បូងឃ្មុំ", "Tboung Khmum"
+)
+
+
+dist_hospital_cleaned <- dist_hospital_raw %>% 
+  mutate(Province = str_remove_all(Province, "\\s+")) %>% #turns out that col(Name) in raw file has spaces, so used this to remove.
+  left_join(en_prov, by = "Province") %>% 
+  relocate(Province_En, .after = Province) %>% 
+  select(-Province)
+
+anyNA(dist_hospital_cleaned) #one lesson I learnt here is that in khmer language កណ្ដាល can be written with using the(្+ ត)or(្+ដ). So, if i use the deterministic crosswalk table I have to be careful with which one I am using to match the source.
+unique(dist_hospital_cleaned$Province_En)
+
+
+#joining data
+setdiff(unique(khm_adm1_cleaned$NAME), unique(dist_hospital_cleaned$Province_En))
+
+khm_adm1_cleaned <- khm_adm1 %>%
+  mutate(
+    Province_En = str_remove(NAME, "\\s*Province$"),
+    Province_En = case_match(
+      Province_En, 
+      "Bantey Meanchey" ~ "Banteay Meanchey",
+      "Tbong Khmum"     ~ "Tboung Khmum",
+      .default = Province_En
+    ))
+    
+setdiff(unique(khm_adm1_cleaned$Province_En), unique(dist_hospital_cleaned$Province_En))
+
+df <- dist_hospital_cleaned %>% 
+  left_join(khm_adm1_cleaned, by = c("Province_En" = "Province_En")) %>% 
+  st_as_sf()
+
+ggplot(data = df) +
+  geom_sf(aes(fill = `Operational Districts`)) + 
+  theme_void()
+
+## Not finished. 
