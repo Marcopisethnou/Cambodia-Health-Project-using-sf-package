@@ -1,5 +1,10 @@
 if (!require("pacman")) install.packages("pacman")
-pacman::p_load(tidyverse, here, sf, jsonlite)
+if (!require("tidyverse")) install.packages("tidyverse")
+if (!require("here")) install.packages("here")
+if (!require("jsonlite")) install.packages("jsonlite")
+if (!require("sf")) install.packages("sf")
+if (!require("janitor")) install.packages("janitor")
+pacman::p_load(tidyverse, here, sf, jsonlite, janitor)
 options(scipen = 999)
 
 
