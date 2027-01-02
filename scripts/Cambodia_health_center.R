@@ -70,10 +70,23 @@ setdiff(unique(khm_adm1_cleaned$Province_En), unique(dist_hospital_cleaned$Provi
 
 df <- dist_hospital_cleaned %>% 
   left_join(khm_adm1_cleaned, by = c("Province_En" = "Province_En")) %>% 
+  clean_names() %>%
+  mutate(
+    primary_care = health_centers + health_posts,
+    hospitals = district_referral_hospitals + provincial_national_hospitals,
+    total_facilities = primary_care + hospitals) %>% 
+  select(-c(operational_districts, health_centers, health_posts, district_referral_hospitals, provincial_national_hospitals)) %>%
+  relocate(primary_care, hospitals, total_facilities, .after = province_en) %>% 
   st_as_sf()
+  
+sum(df$total_facilities)
 
 ggplot(data = df) +
-  geom_sf(aes(fill = `Operational Districts`)) + 
-  theme_void()
-
-## Not finished. 
+  geom_sf(aes(fill = total_facilities)) + 
+  labs(title = "Cambodia Distibution of total health facilities across 25 provinces (2018)",
+       fill = "number of health facilities") +
+  xlab("Longitude") +
+  ylab("Latitude") +
+  ggspatial::annotation_north_arrow(location = "br") +
+  ggspatial::annotation_scale(location = "tr")
+  theme_bw()
